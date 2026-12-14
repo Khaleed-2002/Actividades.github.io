@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clase 2 · Transistores BJT: el interruptor controlado</title>
+<style>
+:root{--bg:#0B1B33;--p1:#12294A;--p2:#183560;--tx:#EAF2FF;--tx2:#9DB4D6;--cy:#2BD9FE;--vd:#3DDC97;--rj:#FF5C6C;--am:#FFC857;--borde:#2F5287;--r:14px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-width:360px;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{line-height:1.25;margin:0 0 .5rem}
+h1{font-size:clamp(1.25rem,4vw,1.8rem)}
+h2{font-size:1.2rem}
+h3{font-size:1.05rem}
+p{margin:.4rem 0}
+:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.saltar{position:absolute;left:-999px;top:0;background:var(--am);color:var(--bg);padding:.5rem 1rem;border-radius:8px;z-index:9}
+.saltar:focus{left:8px;top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cab{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:16px;background:var(--p1);border-bottom:2px solid var(--borde)}
+.cab p{color:var(--tx2);margin:0}
+.marcador{display:flex;gap:10px;flex-wrap:wrap}
+.marcador span{background:var(--p2);border:2px solid var(--cy);border-radius:var(--r);padding:6px 12px;color:var(--tx2)}
+.marcador strong{color:var(--tx)}
+.pestanas{display:flex;gap:8px;padding:12px 16px 0;flex-wrap:wrap}
+[role=tab]{font:inherit;font-weight:600;color:var(--tx);background:var(--p1);border:2px solid var(--borde);border-radius:var(--r) var(--r) 0 0;padding:10px 18px;cursor:pointer;min-height:44px}
+[role=tab][aria-selected=true]{background:var(--cy);color:var(--bg);border-color:var(--cy)}
+main{padding:16px;max-width:1100px;margin:0 auto}
+.panel{background:var(--p1);border:2px solid var(--borde);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.lab-grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.lab-grid{grid-template-columns:1.1fr 1fr}}
+svg{max-width:100%;height:auto;display:block}
+#circuito{width:100%;background:var(--bg);border-radius:var(--r)}
+#circuito text{fill:var(--tx);font:600 20px system-ui,Arial,sans-serif}
+.leyenda{color:var(--tx2);font-size:.9rem}
+.pt{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 4px 0 8px;vertical-align:middle}
+.aviso{background:var(--rj);color:#1a0509;font-weight:700;border-radius:var(--r);padding:10px 14px;margin-top:10px}
+.ctrl{margin-bottom:14px}
+.ctrl label{display:block;font-weight:600;margin-bottom:4px}
+.ctrl output{color:var(--cy);font-weight:700}
+input[type=range]{width:100%;height:32px;accent-color:var(--cy)}
+select,input[type=text]{font:inherit;color:var(--tx);background:var(--p2);border:2px solid var(--borde);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+.lect{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0}
+.lect div{background:var(--p2);border-radius:12px;padding:10px}
+.lect dt{color:var(--tx2);font-size:.85rem}
+.lect dd{margin:0;font-weight:700;font-size:1.1rem;overflow-wrap:anywhere}
+.badge{display:inline-block;border-radius:999px;padding:2px 12px;color:var(--bg);font-weight:700}
+.b-corte{background:#8FA3C0}.b-activa{background:var(--am)}.b-saturacion{background:var(--vd)}
+.fila{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;margin:6px 0}
+.barra{position:relative;height:16px;background:var(--bg);border-radius:8px;overflow:hidden;border:1px solid var(--borde)}
+.barra i{position:absolute;left:0;top:0;bottom:0;background:var(--cy);min-width:2px;transition:width .2s}
+#barIc{background:var(--am)}
+.barra b{position:absolute;top:0;bottom:0;width:3px;background:var(--tx)}
+.nota{color:var(--tx2);font-size:.9rem;border-left:4px solid var(--am);padding-left:10px}
+/* Misión */
+.historia{font-size:1.05rem}
+.digitos{display:flex;gap:8px;list-style:none;padding:0;margin:12px 0;flex-wrap:wrap}
+.digito{background:var(--p2);border:2px dashed var(--borde);border-radius:12px;padding:6px 10px;text-align:center;min-width:64px}
+.digito.ok{border:2px solid var(--vd)}
+.digito .num{display:block;font-size:1.5rem;font-weight:800;color:var(--tx2)}
+.digito.ok .num{color:var(--vd)}
+.digito .cap{display:block;font-size:.7rem;color:var(--tx2)}
+.progreso{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}
+.progreso i{display:block;height:100%;background:var(--vd);width:0;transition:width .3s}
+.pregunta{font-size:1.1rem;font-weight:600}
+.opciones{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.opcion{width:100%;text-align:left;font:inherit;color:var(--tx);background:var(--p2);border:2px solid var(--borde);border-radius:12px;padding:12px 14px;min-height:48px;cursor:pointer}
+.opcion:hover:not([disabled]):not([aria-disabled=true]){border-color:var(--cy)}
+.opcion.mal{border-color:var(--rj);opacity:.7;cursor:not-allowed}
+.opcion.bien{border-color:var(--vd);background:#1d4a46}
+.btn{font:inherit;font-weight:700;color:var(--bg);background:var(--cy);border:2px solid var(--cy);border-radius:12px;padding:10px 18px;min-height:44px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--tx);border-color:var(--borde)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.pista{background:var(--p2);border-left:4px solid var(--am);padding:8px 12px;border-radius:8px}
+.retro{font-weight:600;min-height:1.5em}
+.retro.si{color:var(--vd)}.retro.no{color:var(--rj)}
+.exito{border:2px solid var(--vd);border-radius:var(--r);padding:14px;background:#12384a}
+.exito h3{color:var(--vd);font-size:1.3rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<header class="cab">
+  <div><h1 id="titulo"></h1><p id="subtitulo"></p></div>
+  <div class="marcador" aria-live="polite">
+    <span>Puntos: <strong id="puntos">0</strong></span>
+    <span>Nivel: <strong id="nivel"></strong></span>
+  </div>
+</header>
+<nav class="pestanas" role="tablist" aria-label="Secciones de la clase">
+  <button role="tab" id="tab-lab" aria-controls="panel-lab" aria-selected="true">Laboratorio</button>
+  <button role="tab" id="tab-mision" aria-controls="panel-mision" aria-selected="false" tabindex="-1">Misión: breakout</button>
+</nav>
+<noscript><p style="padding:16px">Esta clase necesita JavaScript activado.</p></noscript>
+
+<main id="principal">
+<!-- ================= PESTAÑA 1: LABORATORIO ================= -->
+<section id="panel-lab" role="tabpanel" aria-labelledby="tab-lab">
+ <div class="lab-grid">
+  <div>
+   <div class="panel">
+    <h2>Circuito</h2>
+    <svg id="circuito" viewBox="0 0 600 360" role="img" aria-labelledby="ct cd">
+      <title id="ct">Circuito con transistor NPN</title>
+      <desc id="cd">Fuente de 5 voltios, lámpara en el colector, transistor NPN con base, colector y emisor, y resistencia de base Rb alimentada por la señal Vin.</desc>
+      <g fill="none" stroke="#9DB4D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M440 30V76"/><path d="M440 124V200L370 224"/><path d="M370 248L440 272V320"/>
+        <path d="M540 140V30H440"/><path d="M540 152V320H60V312"/>
+        <path d="M60 268V236H130"/><path d="M270 236H370"/>
+        <path d="M300 320V328M284 328H316M290 335H310M296 342H304"/>
+      </g>
+      <polyline points="130,236 148,236 156,220 172,252 188,220 204,252 220,220 236,252 244,236 270,236" fill="none" stroke="#2BD9FE" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M370 208V264" stroke="#EAF2FF" stroke-width="7" stroke-linecap="round"/>
+      <polygon points="431.6,269.1 420.8,269.7 423.4,262.1" fill="#EAF2FF"/>
+      <path d="M522 140H558M530 152H550" stroke="#EAF2FF" stroke-width="4"/>
+      <circle cx="60" cy="290" r="22" fill="#12294A" stroke="#2BD9FE" stroke-width="3"/>
+      <circle id="halo" cx="440" cy="100" r="46" fill="#FFC857" opacity="0"/>
+      <circle id="lampara" cx="440" cy="100" r="24" fill="#FFC857" fill-opacity=".1" stroke="#EAF2FF" stroke-width="3"/>
+      <path d="M423 83L457 117M457 83L423 117" stroke="#EAF2FF" stroke-width="3"/>
+      <g id="puntosB"></g><g id="puntosC"></g>
+      <text x="60" y="296" text-anchor="middle" style="font-size:16px">Vin</text>
+      <text id="tVin" x="92" y="296">Vin = 0,0 V</text>
+      <text id="tRb" x="200" y="208" text-anchor="middle">Rb</text>
+      <text id="tRl" x="404" y="106" text-anchor="end">RL</text>
+      <text x="404" y="130" text-anchor="end" style="font-size:16px">(lámpara)</text>
+      <text x="455" y="22">Vcc = +5 V</text>
+      <text x="516" y="152" text-anchor="end">5 V</text>
+      <text x="300" y="226" text-anchor="middle">Ib</text>
+      <text x="428" y="170" text-anchor="end">Ic</text>
+      <text x="352" y="226" text-anchor="end">B</text>
+      <text x="452" y="206">C</text>
+      <text x="452" y="292">E</text>
+      <text x="322" y="342" style="font-size:16px">GND</text>
+    </svg>
+    <p class="leyenda"><span class="pt" style="background:#2BD9FE"></span>Corriente de base
+      <span class="pt" style="background:#FFC857"></span>Corriente de colector.
+      Los puntos van más rápido cuanta más corriente hay (cada rama usa su propia escala).</p>
+    <div id="aviso" class="aviso" role="alert" hidden>Corriente fuera del rango de un transistor de baja potencia</div>
+   </div>
+   <div class="panel">
+    <h2>¿Qué está pasando?</h2>
+    <p id="explica"></p>
+   </div>
+  </div>
+
+  <div>
+   <div class="panel">
+    <h2>Controles</h2>
+    <div class="ctrl"><label for="vin">Señal de entrada Vin: <output id="vinOut" for="vin">0,0 V</output></label>
+      <input type="range" id="vin" min="0" max="5" step="0.1" value="0"></div>
+    <div class="ctrl"><label for="rb">Resistencia de base Rb</label><select id="rb"></select></div>
+    <div class="ctrl"><label for="rl">Resistencia de carga RL (lámpara)</label><select id="rl"></select></div>
+   </div>
+   <div class="panel">
+    <h2>Lecturas en vivo</h2>
+    <dl class="lect">
+      <div><dt>Región</dt><dd><span id="rReg" class="badge b-corte">Corte</span></dd></div>
+      <div><dt>Corriente de base Ib</dt><dd id="rIb"></dd></div>
+      <div><dt>Corriente de colector Ic</dt><dd id="rIc"></dd></div>
+      <div><dt>Tensión VCE</dt><dd id="rVce"></dd></div>
+      <div><dt>Potencia en el transistor</dt><dd id="rPt"></dd></div>
+      <div><dt>Potencia en la carga</dt><dd id="rPl"></dd></div>
+      <div style="grid-column:1/-1"><dt>Interruptor equivalente C–E</dt>
+        <dd style="display:flex;gap:12px;align-items:center">
+          <svg id="sw" viewBox="0 0 120 60" width="120" height="60" aria-hidden="true">
+            <circle cx="20" cy="50" r="5" fill="#EAF2FF"/><circle cx="100" cy="50" r="5" fill="#EAF2FF"/>
+            <line id="swHoja" x1="20" y1="50" x2="100" y2="50" stroke="#FFC857" stroke-width="5" stroke-linecap="round"/>
+          </svg><span id="rSw"></span></dd></div>
+    </dl>
+   </div>
+   <div class="panel">
+    <h2>Una Ib pequeña controla una Ic mayor</h2>
+    <div class="fila"><span>Ib</span><div class="barra"><i id="barIb" style="width:0"></i></div></div>
+    <div class="fila"><span>Ic</span><div class="barra"><i id="barIc" style="width:0"></i><b id="marcaIdeal" style="left:0" title="β × Ib"></b></div></div>
+    <p id="relTexto" class="leyenda"></p>
+    <p class="leyenda">Barras: Ib respecto a su valor máximo posible con Rb = 1 kΩ; Ic respecto a 100 mA. La marca blanca indica β × Ib.</p>
+   </div>
+   <p class="nota">Modelo simplificado: β constante, VBE = 0,7 V y VCE(sat) = 0,2 V. Los valores reales varían según el transistor y la temperatura.</p>
+  </div>
+ </div>
+ <p id="anuncio" class="sr" aria-live="polite"></p>
+</section>
+
+<!-- ================= PESTAÑA 2: MISIÓN BREAKOUT ================= -->
+<section id="panel-mision" role="tabpanel" aria-labelledby="tab-mision" hidden>
+  <div class="panel">
+    <h2>Misión: breakout</h2>
+    <p id="historia" class="historia"></p>
+    <ol id="digitos" class="digitos" aria-label="Dígitos de la clave"></ol>
+    <div id="barra" class="progreso" role="progressbar" aria-label="Progreso de la misión" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><i></i></div>
+  </div>
+  <div class="panel" id="zonaReto">
+    <h3 id="retoTitulo" tabindex="-1"></h3>
+    <p id="retoPregunta" class="pregunta"></p>
+    <ul id="opciones" class="opciones"></ul>
+    <div class="acciones">
+      <button type="button" id="btnPista" class="btn sec"></button>
+      <button type="button" id="btnSiguiente" class="btn" hidden></button>
+    </div>
+    <p id="pistaTexto" class="pista" hidden></p>
+    <p id="retro" class="retro" role="status"></p>
+  </div>
+  <div class="panel" id="zonaCandado" hidden>
+    <h3 id="candadoTitulo" tabindex="-1">Candado final</h3>
+    <form id="formCandado" autocomplete="off">
+      <div class="ctrl"><label for="clave">Escribe la clave de 5 dígitos</label>
+        <input type="text" id="clave" inputmode="numeric" maxlength="5" pattern="[0-9]*"></div>
+      <button type="submit" class="btn">Abrir candado</button>
+      <p id="retroClave" class="retro" role="status"></p>
+    </form>
+    <div id="zonaExito" class="exito" hidden>
+      <h3 id="exTitulo" tabindex="-1"></h3><p id="exResumen"></p><p id="exSiguiente"><strong></strong></p>
+    </div>
+  </div>
+  <div class="acciones"><button type="button" id="btnReiniciar" class="btn sec">Reiniciar misión</button></div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ==========================================================
+   1) CONFIG — todo el contenido específico de la clase
+   ========================================================== */
+const CONFIG = {
+  id: "clase2-bjt",
+  titulo: "Transistores BJT: el interruptor controlado",
+  subtitulo: "Clase 2 · Electrónica y Microcontroladores, 3er año",
+  historia: "El módulo de conmutación del laboratorio no responde. Reactívalo resolviendo 5 retos para descubrir la clave.",
+  retos: [
+    { titulo: "Terminales", digito: 5,
+      pregunta: "En un transistor BJT, ¿qué terminal recibe la pequeña corriente que controla el paso de la corriente principal?",
+      opciones: [{texto:"La base",correcta:true},{texto:"El colector"},{texto:"El emisor"},{texto:"La carga"}],
+      acierto: "La corriente de base controla la corriente que circula entre colector y emisor.",
+      error: "El colector y el emisor llevan la corriente principal. La corriente de control entra por la base.",
+      pista: 'Es el terminal que "da la orden".' },
+    { titulo: "Regiones de trabajo", digito: 1,
+      pregunta: "Si no circula corriente por la base (Ib = 0), ¿en qué región trabaja el transistor?",
+      opciones: [{texto:"Corte",correcta:true},{texto:"Saturación"},{texto:"Activa"},{texto:"Ruptura"}],
+      acierto: "En corte no hay corriente de colector: el interruptor está abierto.",
+      error: "Sin corriente de base, el transistor no conduce. Esa región se llama corte.",
+      pista: "Interruptor abierto." },
+    { titulo: "Resistencia de base", digito: 8,
+      pregunta: "Vin = 5 V, VBE = 0,7 V e Ib deseada = 1 mA. ¿Qué valor aproximado de Rb se necesita? (Rb = (Vin − VBE) / Ib)",
+      opciones: [{texto:"4,3 kΩ",correcta:true},{texto:"5 kΩ"},{texto:"700 Ω"},{texto:"430 kΩ"}],
+      acierto: "(5 − 0,7) V / 1 mA = 4,3 kΩ. En la práctica se usa el valor comercial cercano (4,7 kΩ).",
+      error: "Resta primero 0,7 V a Vin: 4,3 V / 1 mA = 4,3 kΩ.",
+      pista: "Resta la caída de la unión base-emisor antes de dividir." },
+    { titulo: "Saturación", digito: 4,
+      pregunta: "Con β = 100, Ib = 1 mA y una carga que solo admite 48 mA, ¿qué ocurre?",
+      opciones: [{texto:"El transistor se satura y Ic queda limitada por la carga",correcta:true},{texto:"Ic llega a 100 mA"},{texto:"El transistor se apaga"},{texto:"La carga recibe más de 5 V"}],
+      acierto: "β × Ib daría 100 mA, pero la carga limita la corriente: el transistor está saturado y actúa como interruptor cerrado.",
+      error: "La carga y la fuente limitan Ic. Si β × Ib supera ese valor, el transistor se satura.",
+      pista: "¿Quién fija el máximo de corriente?" },
+    { titulo: "Símbolo", digito: 6,
+      pregunta: "En el símbolo de un transistor NPN, ¿hacia dónde apunta la flecha del emisor?",
+      opciones: [{texto:"Hacia afuera, alejándose de la base",correcta:true},{texto:"Hacia la base"},{texto:"Hacia el colector"},{texto:"No tiene flecha"}],
+      acierto: "En el NPN la flecha del emisor sale del transistor; en el PNP entra.",
+      error: "En el NPN la flecha del emisor apunta hacia afuera, alejándose de la base.",
+      pista: 'NPN: "No Points iN".' }
+  ],
+  puntos: { porIntento: [100, 50, 20], pista: -20, candado: 100 },
+  niveles: [
+    { min: 0,   nombre: "Aprendiz" },
+    { min: 150, nombre: "Aprendiz avanzado" },
+    { min: 350, nombre: "Técnico experto" },
+    { min: 550, nombre: "Ingeniero de control" }
+  ],
+  final: {
+    titulo: "¡Módulo reactivado!",
+    resumen: "Una pequeña corriente de base controla una corriente mayor de colector: el transistor es un interruptor controlado.",
+    siguiente: "Siguiente misión: transistores MOSFET",
+    error: "Clave incorrecta. Revisa los dígitos obtenidos e inténtalo de nuevo."
+  }
+};
+// La clave se forma con los dígitos de los retos, en orden.
+CONFIG.clave = CONFIG.retos.map(r => r.digito).join("");
+
+/* ==========================================================
+   2) MOTOR — lógica genérica del juego (sin textos de la clase)
+   ========================================================== */
+const MOTOR = (() => {
+  const $ = id => document.getElementById(id);
+  const KEY = "breakout-" + CONFIG.id;
+  const N = CONFIG.retos.length;
+  const T = { pista: "Pista", siguiente: "Siguiente reto", alCandado: "Ir al candado" };
+  let s = nuevoEstado();           // estado persistente
+  let opciones = [], intento = 0, pistaUsada = false, resuelto = false;
+
+  function nuevoEstado() { return { hechos: 0, score: 0, abierto: false }; }
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function cargar() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && Number.isInteger(d.hechos) && d.hechos >= 0 && d.hechos <= N &&
+          Number.isFinite(d.score) && d.score >= 0 && typeof d.abierto === "boolean" &&
+          (!d.abierto || d.hechos === N)) s = { hechos: d.hechos, score: d.score, abierto: d.abierto };
+    } catch (e) {}
+  }
+  function barajar(a) {
+    a = a.slice();
+    for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; }
+    return a;
+  }
+  function nivel() { let n = CONFIG.niveles[0].nombre; for (const l of CONFIG.niveles) if (s.score >= l.min) n = l.nombre; return n; }
+  function marcador() { $("puntos").textContent = s.score; $("nivel").textContent = nivel(); }
+  function retro(txt, ok) { const e = $("retro"); e.textContent = txt; e.className = "retro " + (ok ? "si" : "no"); }
+
+  function pintarDigitos() {
+    const ol = $("digitos"); ol.textContent = "";
+    CONFIG.retos.forEach((r, k) => {
+      const ok = k < s.hechos, li = document.createElement("li");
+      li.className = "digito" + (ok ? " ok" : "");
+      li.setAttribute("aria-label", "Reto " + (k + 1) + ": " + (ok ? "dígito " + r.digito : "pendiente"));
+      const n = document.createElement("span"); n.className = "num"; n.textContent = ok ? r.digito : "•";
+      const c = document.createElement("span"); c.className = "cap"; c.textContent = r.titulo;
+      li.append(n, c); ol.appendChild(li);
+    });
+    const b = $("barra"); b.setAttribute("aria-valuenow", s.hechos);
+    b.firstElementChild.style.width = (s.hechos / N * 100) + "%";
+  }
+
+  function pintarReto() {
+    const r = CONFIG.retos[s.hechos];
+    intento = 0; pistaUsada = false; resuelto = false;
+    opciones = barajar(r.opciones);                 // orden aleatorio en cada reto
+    $("retoTitulo").textContent = "Reto " + (s.hechos + 1) + " de " + N + " · " + r.titulo;
+    $("retoPregunta").textContent = r.pregunta;
+    const ul = $("opciones"); ul.textContent = "";
+    opciones.forEach((o, k) => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.className = "opcion"; b.textContent = o.texto;
+      b.addEventListener("click", () => responder(k, b));
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $("retro").textContent = ""; $("retro").className = "retro";
+    $("pistaTexto").hidden = true; $("pistaTexto").textContent = "Pista: " + r.pista;
+    $("btnPista").disabled = false;
+    $("btnPista").textContent = T.pista + " (" + CONFIG.puntos.pista + " puntos)";
+    $("btnSiguiente").hidden = true;
+  }
+
+  function responder(k, b) {
+    if (resuelto || b.getAttribute("aria-disabled") === "true") return;
+    const r = CONFIG.retos[s.hechos], o = opciones[k], P = CONFIG.puntos;
+    if (o.correcta) {
+      const pts = P.porIntento[Math.min(intento, P.porIntento.length - 1)];
+      s.score += pts; s.hechos++; resuelto = true; guardar();
+      b.classList.add("bien"); b.textContent = "✓ " + o.texto;
+      document.querySelectorAll("#opciones .opcion").forEach(x => x.disabled = true);
+      $("btnPista").disabled = true;
+      retro("¡Correcto! +" + pts + " puntos. " + r.acierto, true);
+      marcador(); pintarDigitos();
+      const sig = $("btnSiguiente");
+      sig.textContent = s.hechos >= N ? T.alCandado : T.siguiente;
+      sig.hidden = false; sig.focus();
+    } else {
+      intento++;
+      b.classList.add("mal"); b.setAttribute("aria-disabled", "true"); b.textContent = "✗ " + o.texto;
+      const prox = P.porIntento[Math.min(intento, P.porIntento.length - 1)];
+      retro(r.error + " Vale " + prox + " puntos si aciertas ahora.", false);
+    }
+  }
+
+  function usarPista() {
+    if (pistaUsada || resuelto) return;
+    pistaUsada = true;
+    s.score = Math.max(0, s.score + CONFIG.puntos.pista); guardar(); marcador();
+    $("pistaTexto").hidden = false; $("btnPista").disabled = true;
+  }
+
+  function pintarCandado() {
+    $("zonaExito").hidden = !s.abierto;
+    $("formCandado").hidden = s.abierto;
+    if (s.abierto) {
+      $("exTitulo").textContent = CONFIG.final.titulo;
+      $("exResumen").textContent = CONFIG.final.resumen;
+      $("exSiguiente").firstElementChild.textContent = CONFIG.final.siguiente;
+    }
+  }
+
+  function abrir(e) {
+    e.preventDefault();
+    const v = $("clave").value.trim(), msg = $("retroClave");
+    if (v === CONFIG.clave) {
+      if (!s.abierto) { s.score += CONFIG.puntos.candado; s.abierto = true; guardar(); marcador(); }
+      msg.textContent = ""; pintarCandado(); $("exTitulo").focus();
+    } else {
+      msg.textContent = CONFIG.final.error; msg.className = "retro no";
+      $("clave").select();
+    }
+  }
+
+  function mostrar() {
+    const fin = s.hechos >= N;
+    $("zonaReto").hidden = fin; $("zonaCandado").hidden = !fin;
+    marcador(); pintarDigitos();
+    if (fin) pintarCandado(); else pintarReto();
+  }
+
+  function reiniciar() {
+    s = nuevoEstado();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    $("clave").value = ""; $("retroClave").textContent = "";
+    mostrar(); $("retoTitulo").focus();
+  }
+
+  function init() {
+    document.title = CONFIG.titulo;
+    $("titulo").textContent = CONFIG.titulo;
+    $("subtitulo").textContent = CONFIG.subtitulo;
+    $("historia").textContent = CONFIG.historia;
+    cargar();
+    $("btnPista").addEventListener("click", usarPista);
+    $("btnSiguiente").addEventListener("click", () => { mostrar(); (s.hechos >= N ? $("candadoTitulo") : $("retoTitulo")).focus(); });
+    $("formCandado").addEventListener("submit", abrir);
+    $("btnReiniciar").addEventListener("click", reiniciar);
+    mostrar();
+  }
+  return { init };
+})();
+
+/* ==========================================================
+   3) LABORATORIO — simulador del transistor NPN (específico)
+   ========================================================== */
+const LAB = (() => {
+  const $ = id => document.getElementById(id);
+  // Constantes del modelo simplificado
+  const VCC = 5, BETA = 100, VBE = 0.7, VCE_SAT = 0.2, IC_REF = 0.1; // IC_REF = 100 mA (en A)
+  const RB = [1000, 2200, 4700, 10000, 22000, 47000], RL = [47, 100, 220, 470];
+  const IB_REF = (VCC - VBE) / RB[0];           // Ib máxima posible (para la barra)
+  const P_REF = VCC * IC_REF;                   // potencia de referencia para el brillo
+  const K_B = 40, K_C = 3;                      // unidades SVG/s por mA (escalas distintas)
+  const SEP = 26;
+  const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- Formato ----
+  const fmt = (n, d) => n.toFixed(d).replace(".", ",");
+  const fmtRes = o => o >= 1000 ? String(o / 1000).replace(".", ",") + " kΩ" : o + " Ω";
+  const fmtIb = a => {
+    if (a === 0) return "0 µA";
+    const mA = a * 1000;
+    return mA >= 0.1 ? fmt(mA, 3) + " mA" : fmt(a * 1e6, 1) + " µA";
+  };
+
+  // ---- Cálculo (siempre desde las fórmulas) ----
+  function calcular(vin, rb, rl) {
+    let ib = 0, icIdeal = 0, ic = 0, vce = VCC, region = "corte";
+    const icMax = (VCC - VCE_SAT) / rl;
+    if (vin >= VBE) {
+      ib = (vin - VBE) / rb;
+      icIdeal = BETA * ib;
+      if (icIdeal >= icMax) { region = "saturacion"; ic = icMax; vce = VCE_SAT; }
+      else { region = "activa"; ic = icIdeal; vce = VCC - ic * rl; }
+    }
+    return { region, ib, icIdeal, icMax, ic, vce, pT: vce * ic, pL: (VCC - vce) * ic };
+  }
+
+  // ---- Puntos animados ----
+  const NS = "http://www.w3.org/2000/svg";
+  function crearRuta(grupo, pts, color) {
+    const seg = []; let L = 0;
+    for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k-1][0], pts[k][1] - pts[k-1][1]); seg.push(d); L += d; }
+    const n = Math.ceil(L / SEP), circ = [];
+    for (let k = 0; k < n; k++) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", 5); c.setAttribute("fill", color); c.setAttribute("stroke", "#0B1B33"); c.setAttribute("stroke-width", 1.5);
+      grupo.appendChild(c); circ.push(c);
+    }
+    return { pts, seg, L, sp: L / n, circ, off: 0, v: 0 };
+  }
+  function punto(r, s) {
+    s = ((s % r.L) + r.L) % r.L; let k = 0;
+    while (k < r.seg.length - 1 && s > r.seg[k]) { s -= r.seg[k]; k++; }
+    const a = r.pts[k], b = r.pts[k + 1], t = s / r.seg[k];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  function dibujar(r) {
+    r.circ.forEach((c, k) => {
+      const p = punto(r, r.off + k * r.sp);
+      c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]);
+      c.style.display = r.v > 0 ? "" : "none";
+    });
+  }
+
+  let rutaB, rutaC, ultimaRegion = "", t0 = 0;
+  const NOMBRE = { corte: "Corte", activa: "Activa", saturacion: "Saturación" };
+  const SW = { corte: ["Abierto", 35], activa: ["Parcialmente abierto", 20], saturacion: ["Cerrado", 0] };
+
+  function explicar(c, vin) {
+    if (c.region === "corte")
+      return `Vin (${fmt(vin,1)} V) es menor que VBE (${fmt(VBE,1)} V): la unión base-emisor no conduce. No hay corriente de base, así que Ic = 0 y VCE = Vcc (${fmt(VCC,1)} V). El interruptor equivalente está abierto y la lámpara permanece apagada.`;
+    if (c.region === "activa") {
+      if (c.ib === 0) return `Vin vale justo ${fmt(VBE,1)} V: todavía Ib = 0 y no circula Ic. Sube un poco Vin para que el transistor conduzca.`;
+      return `Con Ib = ${fmtIb(c.ib)}, el transistor deja pasar Ic = β × Ib = ${fmt(c.ic*1000,2)} mA, que aún no llega al máximo que permite la carga (${fmt(c.icMax*1000,2)} mA). Por eso VCE = ${fmt(c.vce,2)} V y el interruptor está parcialmente abierto. El transistor disipa ${fmt(c.pT*1000,1)} mW y la lámpara recibe ${fmt(c.pL*1000,1)} mW. Si subes Vin o bajas Rb, Ic crece hasta saturar.`;
+    }
+    return `β × Ib sería ${fmt(c.icIdeal*1000,2)} mA, pero la carga y la fuente solo permiten ${fmt(c.icMax*1000,2)} mA, es decir (Vcc − VCE(sat)) / RL. Ic queda limitada, VCE baja a ${fmt(VCE_SAT,1)} V y el interruptor equivalente está cerrado: el transistor disipa solo ${fmt(c.pT*1000,1)} mW y la lámpara recibe ${fmt(c.pL*1000,1)} mW.`;
+  }
+
+  function actualizar() {
+    const vin = Math.round(Number($("vin").value) * 10) / 10;
+    const rb = Number($("rb").value), rl = Number($("rl").value);
+    const c = calcular(vin, rb, rl);
+
+    $("vinOut").textContent = fmt(vin, 1) + " V";
+    $("tVin").textContent = "Vin = " + fmt(vin, 1) + " V";
+    $("tRb").textContent = "Rb = " + fmtRes(rb);
+    $("tRl").textContent = "RL = " + fmtRes(rl);
+
+    const reg = $("rReg"); reg.textContent = NOMBRE[c.region]; reg.className = "badge b-" + c.region;
+    $("rIb").textContent = fmtIb(c.ib);
+    $("rIc").textContent = fmt(c.ic * 1000, 2) + " mA";
+    $("rVce").textContent = fmt(c.vce, 2) + " V";
+    $("rPt").textContent = fmt(c.pT * 1000, 1) + " mW";
+    $("rPl").textContent = fmt(c.pL * 1000, 1) + " mW";
+    $("rSw").textContent = SW[c.region][0];
+    const th = SW[c.region][1] * Math.PI / 180;
+    $("swHoja").setAttribute("x2", 20 + 80 * Math.cos(th)); $("swHoja").setAttribute("y2", 50 - 80 * Math.sin(th));
+
+    // Lámpara: brillo según la potencia en la carga
+    const b = Math.sqrt(Math.min(1, c.pL / P_REF));
+    $("halo").setAttribute("opacity", (b * 0.5).toFixed(3));
+    $("lampara").setAttribute("fill-opacity", (0.1 + 0.9 * b).toFixed(3));
+
+    // Indicador de relación Ib → Ic
+    $("barIb").style.width = Math.min(100, c.ib / IB_REF * 100) + "%";
+    $("barIc").style.width = Math.min(100, c.ic / IC_REF * 100) + "%";
+    $("marcaIdeal").style.left = "calc(" + Math.min(100, c.icIdeal / IC_REF * 100) + "% - 1px)";
+    $("relTexto").textContent = c.ib > 0
+      ? `Una Ib de ${fmtIb(c.ib)} controla una Ic de ${fmt(c.ic*1000,2)} mA (Ic/Ib ≈ ${fmt(c.ic/c.ib,1)}; β × Ib = ${fmt(c.icIdeal*1000,2)} mA).`
+      : "Sin Ib no hay Ic: el transistor no conduce.";
+
+    // Advertencia
+    $("aviso").hidden = !(c.ic > IC_REF);
+
+    // Explicación y anuncio para lectores de pantalla (solo al cambiar de región)
+    $("explica").textContent = explicar(c, vin);
+    if (c.region !== ultimaRegion) { $("anuncio").textContent = "Región: " + NOMBRE[c.region] + ". Interruptor " + SW[c.region][0].toLowerCase() + "."; ultimaRegion = c.region; }
+
+    // Velocidad de los puntos proporcional a cada corriente
+    rutaB.v = c.ib * 1000 * K_B; rutaC.v = c.ic * 1000 * K_C;
+    if (reducido) { dibujar(rutaB); dibujar(rutaC); }
+  }
+
+  function cuadro(t) {
+    const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+    if (!$("panel-lab").hidden) [rutaB, rutaC].forEach(r => { if (r.v > 0) { r.off += r.v * dt; dibujar(r); } else dibujar(r); });
+    requestAnimationFrame(cuadro);
+  }
+
+  function autoTest() {
+    const cerca = (a, b, t) => Math.abs(a - b) <= t;
+    const a = calcular(5, 4700, 100), b = calcular(5, 47000, 100), c = calcular(0.5, 4700, 100);
+    const r1 = a.region === "saturacion" && cerca(a.ib * 1000, 0.915, 0.001) && cerca(a.ic * 1000, 48, 1e-6) && cerca(a.vce, 0.2, 1e-9) && cerca(a.pT * 1000, 9.6, 0.01);
+    const r2 = b.region === "activa" && cerca(b.ib * 1000, 0.0915, 0.0001) && cerca(b.ic * 1000, 9.15, 0.01) && cerca(b.vce, 4.09, 0.01) && cerca(b.pT * 1000, 37.4, 0.1);
+    const r3 = c.region === "corte" && c.ic === 0;
+    console.info("Comprobaciones del laboratorio →", { "5V/4,7k/100Ω": r1, "5V/47k/100Ω": r2, "0,5V": r3 });
+    return r1 && r2 && r3;
+  }
+
+  function init() {
+    RB.forEach(v => $("rb").add(new Option(fmtRes(v), v)));
+    RL.forEach(v => $("rl").add(new Option(fmtRes(v), v)));
+    $("rb").value = 4700; $("rl").value = 100; $("vin").value = 0;
+    rutaB = crearRuta($("puntosB"), [[60,268],[60,236],[370,236]], "#2BD9FE");
+    rutaC = crearRuta($("puntosC"), [[540,140],[540,30],[440,30],[440,200],[370,224],[370,248],[440,272],[440,320],[540,320],[540,152]], "#FFC857");
+    ["vin", "rb", "rl"].forEach(id => $(id).addEventListener("input", actualizar));
+    actualizar();
+    if (!reducido) requestAnimationFrame(cuadro);
+  }
+  return { init, calcular, autoTest };
+})();
+
+/* ==========================================================
+   ARRANQUE — pestañas y verificaciones
+   ========================================================== */
+(function pestanas() {
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  function sel(t, foco) {
+    tabs.forEach(x => {
+      const on = x === t;
+      x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (foco) t.focus();
+  }
+  tabs.forEach((t, k) => {
+    t.addEventListener("click", () => sel(t, false));
+    t.addEventListener("keydown", e => {
+      let n = null;
+      if (e.key === "ArrowRight") n = tabs[(k + 1) % tabs.length];
+      else if (e.key === "ArrowLeft") n = tabs[(k - 1 + tabs.length) % tabs.length];
+      else if (e.key === "Home") n = tabs[0];
+      else if (e.key === "End") n = tabs[tabs.length - 1];
+      if (n) { e.preventDefault(); sel(n, true); }
+    });
+  });
+})();
+
+MOTOR.init();
+LAB.init();
+console.info("Verificación CONFIG →", {
+  claveEsperada: CONFIG.clave === "51846",
+  unaCorrectaPorReto: CONFIG.retos.every(r => r.opciones.filter(o => o.correcta).length === 1),
+  laboratorio: LAB.autoTest()
+});
+</script>
+</body>
+</html>
